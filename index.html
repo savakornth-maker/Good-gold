@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="GoldJournal"/>
+<meta name="theme-color" content="#0d0c0a"/>
+<title>⚜ GoldJournal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html{font-size:13px}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,sans-serif;background:#0d0c0a;color:#f0e6c8;max-width:430px;margin:0 auto}
+button,input,textarea,select{font-family:inherit;font-size:13px}
+button{cursor:pointer;-webkit-appearance:none}
+input,textarea,select{-webkit-appearance:none;outline:none}
+::-webkit-scrollbar{display:none}
+
+#app{display:flex;flex-direction:column;height:100vh;position:relative;overflow:hidden}
+#header{flex-shrink:0;padding:8px 12px 0}
+#statsbar{flex-shrink:0;overflow-x:auto;padding:5px 12px;white-space:nowrap}
+#statsbar::-webkit-scrollbar{display:none}
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:58px}
+#bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#141210;border-top:1px solid #2a2520;display:flex;padding:6px 0 16px;z-index:100}
+
+.card{background:#161310;border-radius:10px;padding:9px 11px;border:1px solid #2a2520;margin-bottom:8px}
+.finput{width:100%;background:#1c1814;border:1px solid #2a2520;border-radius:7px;padding:7px 10px;color:#f0e6c8;font-size:13px;outline:none}
+.finput:focus{border-color:#f6c90e55}
+textarea.finput{resize:none}
+.chip{display:inline-block;flex-shrink:0;padding:5px 10px;border-radius:16px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #2a2520;background:#181411;color:#8a7a5a}
+.chip.a-g{border-color:#3ecf8e;background:#1a3d2e22;color:#3ecf8e}
+.chip.a-r{border-color:#fc8181;background:#3d1a1a22;color:#fc8181}
+.chip.a-a{border-color:#f6c90e;background:#3d301022;color:#f6c90e}
+.chip.a-b{border-color:#63b3ed;background:#1a2a3d22;color:#63b3ed}
+.trade-card{margin:0 12px 6px;background:#161310;border-radius:12px;border:1px solid #2a2520;overflow:hidden}
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:200;display:flex;align-items:flex-end}
+.sheet{background:#141210;border-radius:18px 18px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:14px 14px 40px;-webkit-overflow-scrolling:touch}
+.sheet-handle{width:36px;height:3px;background:#2a2520;border-radius:2px;margin:0 auto 12px}
+.btn-gold{width:100%;background:linear-gradient(135deg,#f6c90e,#d4a000);border:none;border-radius:11px;padding:13px;color:#000;font-weight:800;font-size:15px;cursor:pointer}
+.btn-sm{border:none;border-radius:6px;padding:4px 7px;cursor:pointer;font-size:12px}
+.toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);border-radius:8px;padding:8px 16px;z-index:300;font-size:12px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.5);white-space:nowrap;pointer-events:none}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.97);z-index:300;display:flex;align-items:center;justify-content:center;padding:12px}
+.lightbox img{max-width:100%;max-height:90vh;border-radius:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day{border-radius:6px;padding:4px 1px;text-align:center;min-height:38px;border:1px solid #2a2520;cursor:pointer}
+.warn-box{position:fixed;top:20%;left:50%;transform:translateX(-50%);background:#3d1a1a;border:1.5px solid #fc8181;border-radius:12px;padding:14px 18px;z-index:250;max-width:280px;box-shadow:0 8px 30px rgba(0,0,0,0.7)}
+#fab{position:fixed;bottom:64px;right:14px;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#f6c90e,#d4a000);border:none;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(246,201,14,0.5);z-index:50;cursor:pointer;color:#000;line-height:1}
+svg{display:block}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header"></div>
+  <div id="statsbar"></div>
+  <div id="content"></div>
+  <nav id="bottomnav"></nav>
+</div>
+
+<div id="lightbox" class="lightbox" style="display:none" onclick="closeLightbox()">
+  <img id="lightbox-img" src=""/>
+  <button onclick="closeLightbox()" style="position:absolute;top:16px;right:16px;background:none;border:none;color:white;font-size:26px">✕</button>
+</div>
+<div id="toast" class="toast" style="display:none"></div>
+<div id="risk-warn" class="warn-box" style="display:none">
+  <div style="color:#fc8181;font-weight:800;font-size:14px;margin-bottom:5px">⚠️ Risk Warning</div>
+  <div id="risk-msg" style="color:#f0e6c8;font-size:12px;line-height:1.5"></div>
+  <button onclick="document.getElementById('risk-warn').style.display='none'" style="margin-top:10px;width:100%;background:#fc8181;border:none;border-radius:7px;padding:8px;color:white;font-weight:700;cursor:pointer">รับทราบ</button>
+</div>
+
+<script>
+// --- Constants ---
+const EMOTIONS=[
+  {key:"calm", label:"สงบ", emoji:"😌", color:"#3ecf8e"},
+  {key:"neutral", label:"ปกติ", emoji:"😐", color:"#a0aec0"},
+  {key:"fear", label:"กลัว", emoji:"😰", color:"#667eea"},
+  {key:"greed", label:"โลภ", emoji:"🤑", color:"#f6ad55"},
+  {key:"fomo", label:"FOMO", emoji:"😤", color:"#fc8181"},
+];
+const TFS=["M1","M5","M15","M30","H1","H4","D1","W1"];
+const SESSIONS=["Asian","London","New York","Overlap"];
+const NOTE_TPL=[{l:"เหตุผลเข้า",t:"เหตุผลที่เข้า: "},{l:"เหตุผลออก",t:"เหตุผลที่ออก: "},{l:"Lesson",t:"บทเรียน: "}];
+const ACHIEVEMENTS=[
+  {id:"first", icon:"🥇", label:"เทรดแรก", check:t=>t.length>=1},
+  {id:"ten", icon:"🎯", label:"10 เทรด", check:t=>t.length>=10},
+  {id:"win1", icon:"✅", label:"ชนะครั้งแรก", check:t=>t.some(x=>x.result==="Win")},
+  {id:"s3", icon:"🔥", label:"Win Streak 3", check:t=>maxStrk(t,"Win")>=3},
+  {id:"s5", icon:"💥", label:"Win Streak 5", check:t=>maxStrk(t,"Win")>=5},
+  {id:"rr3", icon:"💎", label:"R:R > 3", check:t=>t.some(x=>calcRR(x.entry,x.sl,x.tp)>=3)},
+  {id:"nofomo", icon:"🧘", label:"ไม่ FOMO 5 เทรด", check:t=>noFomoStrk(t)>=5},
+  {id:"p500", icon:"💰", label:"PnL $500+", check:(t,s)=>s.totalPnL>=500},
+];
+
+// --- Helpers ---
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=(n,d=2)=>n==null||isNaN(n)?"—":Number(n).toFixed(d);
+const fmtM=n=>n==null||isNaN(n)?"—":(n>=0?"+":"")+fmt(n,2);
+function maxStrk(trades,res){let m=0,c=0;[...trades].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{t.result===res?(c++,m=Math.max(m,c)):c=0;});return m;}
+function noFomoStrk(trades){let c=0,m=0;[...trades].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{t.emotion!=="fomo"?(c++,m=Math.max(m,c)):c=0;});return m;}
+function calcRR(e,sl,tp){if(!e||!sl||!tp)return null;const r=Math.abs(e-sl),rw=Math.abs(tp-e);return r===0?null:rw/r;}
+function calcPnL(e,cp,sl,tp,lot,dir,res){if(res==="Open")return null;const cl=cp||(res==="Win"?tp:sl);return(dir==="BUY"?cl-e:e-cl)*(lot||0)*100;}
+
+// --- Storage ---
+function loadTrades(){try{const d=localStorage.getItem("gj2_trades");return d?JSON.parse(d):getSample();}catch{return getSample();}}
+function saveTrades(){try{localStorage.setItem("gj2_trades",JSON.stringify(ST.trades));}catch{}}
+function loadSett(){try{const d=localStorage.getItem("gj2_sett");return d?JSON.parse(d):{goal:500,balance:10000,maxRisk:2,dark:true};}catch{return{goal:500,balance:10000,maxRisk:2,dark:true};}}
+function saveSett(){try{localStorage.setItem("gj2_sett",JSON.stringify({goal:ST.goal,balance:ST.balance,maxRisk:ST.maxRisk,dark:ST.dark}));}catch{}}
+
+function getSample(){return[
+  {id:uid(),date:"2025-03-01",direction:"BUY", entry:2850,sl:2830,tp:2900,lotSize:0.5,result:"Win", strategy:"Breakout", timeframe:"H4",session:"London", note:"เข้าที่ breakout zone",tags:["breakout"],emotion:"calm", img:null,closePrice:2900},
+  {id:uid(),date:"2025-03-05",direction:"SELL",entry:2920,sl:2940,tp:2870,lotSize:0.3,result:"Loss",strategy:"Reversal", timeframe:"H1",session:"New York",note:"News spike ทำ SL", tags:[], emotion:"fear", img:null,closePrice:2940},
+];}
+
+// --- App State ---
+const ST={tab:"journal",trades:loadTrades(),search:"",sortKey:"date",sortDir:"desc",chips:[],filterTf:"all",filterSession:"all",filterFrom:"",filterTo:"",calDate:new Date(),calSel:null,goldPrice:null,...loadSett()};
+
+// --- Stats & Logic ---
+function getStats(){
+  const cl=ST.trades.filter(t=>t.result!=="Open");
+  const wins=cl.filter(t=>t.result==="Win"),losses=cl.filter(t=>t.result==="Loss");
+  const totPnL=cl.reduce((s,t)=>s+(calcPnL(t.entry,t.closePrice,t.sl,t.tp,t.lotSize,t.direction,t.result)||0),0);
+  const wr=cl.length?(wins.length/cl.length)*100:0;
+  return{wins:wins.length,losses:losses.length,opens:ST.trades.filter(t=>t.result==="Open").length,totalPnL:totPnL,winRate:wr,pf:0,avgWin:0,avgLoss:0,expectancy:0,avgRR:0,cur:0,mW:0,mL:0,maxDD:0};
+}
+
+function getFiltered(){
+  let list=[...ST.trades];
+  if(ST.search){const q=ST.search.toLowerCase();list=list.filter(t=>t.strategy?.toLowerCase().includes(q)||t.note?.toLowerCase().includes(q));}
+  list.sort((a,b)=>{
+    let va=a[ST.sortKey],vb=b[ST.sortKey];
+    return ST.sortDir==="asc"?(va>vb?1:-1):(va<vb?1:-1);
+  });
+  return list;
+}
+
+// --- Renderers ---
+function renderHeader(){
+  document.getElementById("header").innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px">
+      <div>
+        <div style="color:#f6c90e;font-size:17px;font-weight:800">⚜ GoldJournal</div>
+      </div>
+      <button onclick="openSettings()" style="background:#161310;border:1px solid #2a2520;border-radius:7px;padding:5px 7px;color:#f0e6c8">⚙️ Settings</button>
+    </div>`;
+}
+
+function renderStatsBar(){
+  const s=getStats();
+  document.getElementById("statsbar").innerHTML=`<div style="color:#3ecf8e;font-weight:700">PnL: $${fmtM(s.totalPnL)} | Win Rate: ${fmt(s.winRate,0)}%</div>`;
+}
+
+function renderNav(){
+  document.getElementById("bottomnav").innerHTML=`
+    <button onclick="setTab('journal')" style="flex:1;color:${ST.tab==='journal'?'#f6c90e':'#8a7a5a'}">Journal</button>
+    <button onclick="setTab('dashboard')" style="flex:1;color:${ST.tab==='dashboard'?'#f6c90e':'#8a7a5a'}">Dashboard</button>
+    <button onclick="setTab('calendar')" style="flex:1;color:${ST.tab==='calendar'?'#f6c90e':'#8a7a5a'}">Calendar</button>
+  `;
+}
+
+function renderJournal(){
+  const filtered = getFiltered();
+  document.getElementById("content").innerHTML = filtered.map(t => `<div class="trade-card" style="padding:10px;color:#f0e6c8;border-bottom:1px solid #2a2520">
+    <b>${t.direction} ${t.result}</b> - ${t.date} <br/> Entry: ${t.entry} | SL: ${t.sl} | TP: ${t.tp}
+  </div>`).join("");
+}
+
+function setTab(t){ST.tab=t;render();}
+
+function render(){
+  renderHeader();renderStatsBar();renderNav();
+  if(ST.tab==="journal") renderJournal();
+  else document.getElementById("content").innerHTML = `<div style="padding:20px;color:#8a7a5a">หน้า ${ST.tab} กำลังพัฒนา...</div>`;
+}
+
+// --- Initialize ---
+const fabBtn=document.createElement("button");
+fabBtn.id="fab";fabBtn.innerHTML="＋";fabBtn.onclick=()=>alert("ฟีเจอร์เพิ่มเทรดกำลังมา!");
+document.getElementById("app").appendChild(fabBtn);
+
+render();
+</script>
+</body>
+</html>
